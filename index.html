@@ -6,6 +6,17 @@
 <title>Quadro do projeto</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ============================================================
+   CONFIGURAÇÃO: é só aqui que você mexe.
+   Troque o texto entre aspas pelos valores do seu projeto Supabase
+   (Project Settings > API). Mantenha as aspas e o ponto e vírgula.
+   Use a chave PUBLISHABLE (sb_publishable_...) ou a ANON (eyJ...).
+   NUNCA use a chave SECRET (sb_secret_...).
+   ============================================================ */
+var SUPABASE_URL = "https://zmabulxholljeqecylke.supabase.co/rest/v1/";
+var SUPABASE_ANON_KEY = "sb_publishable_86nuK3Nns1SwIAIFRjUfXA_8cOWaJBx";
+</script>
 <style>
 /* Layout: cabeçalho com progresso; três colunas de cartões; cada cartão mostra a capa do modelo ao lado da capa do vídeo refeito. */
 :root{
@@ -162,7 +173,7 @@ input[type=file]{display:none}
 </div>
 
 <div class="scrim" id="login">
-  <form class="sheet narrow" id="loginForm">
+  <form class="sheet narrow" id="loginForm" onsubmit="return false" novalidate>
     <h3>Entrar no quadro</h3>
     <div class="f"><label for="lgEmail">E-mail</label><input id="lgEmail" type="email" autocomplete="username" required></div>
     <div class="f"><label for="lgPass">Senha</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
@@ -201,12 +212,14 @@ input[type=file]{display:none}
 </div>
 
 <script>
-/* ============================================================
-   CONFIGURAÇÃO: cole aqui os dois valores do seu projeto Supabase
-   (Project Settings > API). Veja o LEIAME.txt, passo 4.
-   ============================================================ */
-var SUPABASE_URL = "https://zmabulxholljeqecylke.supabase.co/rest/v1/";
-var SUPABASE_ANON_KEY = "sb_publishable_86nuK3Nns1SwIAIFRjUfXA_8cOWaJBx";
+/* Se o código da página quebrar (por exemplo, algo apagado ou colado errado), avisa na tela de login. */
+window.addEventListener("error",function(e){
+  var m=document.getElementById("lgMsg"); if(!m) return;
+  m.className="hint err";
+  m.textContent="Erro no código da página: "+(e.message||"desconhecido")+" (linha "+(e.lineno||"?")+"). Provavelmente algo foi apagado ou colado fora do lugar no index.html. Baixe o arquivo original de novo e edite só as duas linhas de CONFIGURAÇÃO.";
+});
+</script>
+<script>
 var BUCKET = "midia";
 
 (function(){
@@ -612,22 +625,25 @@ var BUCKET = "midia";
       var r=await sb.auth.signInWithPassword({email:$("lgEmail").value.trim(),password:$("lgPass").value});
       if(r.error) throw r.error;
       $("lgPass").value="";
-    }catch(err){ showLogin("E-mail ou senha incorretos.",true); }}catch(err){
-  var m=(err&&err.message)||"";
-  showLogin(/invalid login/i.test(m)?"E-mail ou senha incorretos."
-    :/not confirmed/i.test(m)?"Esse e-mail ainda não foi confirmado. No Supabase, em Authentication > Users, apague o usuário e crie de novo com Auto Confirm User marcado."
-    :/api key|apikey/i.test(m)?"A chave do Supabase no index.html está errada (linha 209)."
-    :"Não consegui falar com o Supabase: "+m,true);
-}
+    }catch(err){
+      var m=(err&&err.message)||"";
+      showLogin(/invalid login/i.test(m)?"E-mail ou senha incorretos."
+        :/not confirmed/i.test(m)?"Esse e-mail ainda não foi confirmado. No Supabase, em Authentication > Users, apague o usuário e crie de novo com Auto Confirm User marcado."
+        :/api key|apikey/i.test(m)?"A chave do Supabase no index.html está errada (linha 209)."
+        :"Não consegui falar com o Supabase: "+m,true);
+    }
     btn.disabled=false;
   });
 
   render();
-  var configured=SUPABASE_URL.indexOf("COLE_AQUI")<0 && SUPABASE_ANON_KEY.indexOf("COLE_AQUI")<0;
-  if(!window.supabase){ showLogin("Não consegui carregar a biblioteca do Supabase. Confira sua internet e recarregue a página.",true); $("lgBtn").disabled=true; }
-  else if(!configured){ showLogin("Falta configurar o Supabase: abra o arquivo index.html, cole a URL e a chave no começo do script e publique de novo (LEIAME, passo 4).",true); $("lgBtn").disabled=true; }
+  var SURL=(typeof SUPABASE_URL==="string"?SUPABASE_URL:"").trim(), SKEY=(typeof SUPABASE_ANON_KEY==="string"?SUPABASE_ANON_KEY:"").trim();
+  function blockLogin(msg){ showLogin(msg,true); $("lgBtn").disabled=true; }
+  if(!window.supabase){ blockLogin("Não consegui carregar a biblioteca do Supabase. Confira sua internet e recarregue a página."); }
+  else if(SURL.indexOf("COLE_AQUI")>=0||SKEY.indexOf("COLE_AQUI")>=0||!SURL||!SKEY){ blockLogin("Falta configurar o Supabase: no começo do index.html, cole a URL e a chave nas duas linhas de CONFIGURAÇÃO e publique de novo."); }
+  else if(/^sb_secret_/i.test(SKEY)){ blockLogin("Você colou a chave SECRET. Troque pela chave PUBLISHABLE (sb_publishable_...) ou anon (eyJ...) e gere uma nova chave Secret no Supabase, porque a antiga ficou exposta."); }
+  else if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(SURL)){ blockLogin("A URL do Supabase parece errada. Ela deve ser parecida com https://abcdefgh.supabase.co, sem nada depois."); }
   else{
-    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    sb=window.supabase.createClient(SURL,SKEY);
     sb.auth.onAuthStateChange(function(ev,session){
       if(session){ enter(); } else if(entered){ leave(); } else { showLogin(""); }
     });
