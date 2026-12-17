@@ -612,7 +612,13 @@ var BUCKET = "midia";
       var r=await sb.auth.signInWithPassword({email:$("lgEmail").value.trim(),password:$("lgPass").value});
       if(r.error) throw r.error;
       $("lgPass").value="";
-    }catch(err){ showLogin("E-mail ou senha incorretos.",true); }
+    }catch(err){ showLogin("E-mail ou senha incorretos.",true); }}catch(err){
+  var m=(err&&err.message)||"";
+  showLogin(/invalid login/i.test(m)?"E-mail ou senha incorretos."
+    :/not confirmed/i.test(m)?"Esse e-mail ainda não foi confirmado. No Supabase, em Authentication > Users, apague o usuário e crie de novo com Auto Confirm User marcado."
+    :/api key|apikey/i.test(m)?"A chave do Supabase no index.html está errada (linha 209)."
+    :"Não consegui falar com o Supabase: "+m,true);
+}
     btn.disabled=false;
   });
 
